@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Розыгрыш</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 16px 32px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 12px;
+    }
+    .info {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-bottom: 24px;
+      white-space: pre-wrap;
+    }
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 0;
+      font-size: 16px;
+      font-weight: 600;
+      background: #22c55e;
+      color: #022c22;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+    .error {
+      color: #f97373;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Участие в розыгрыше</h1>
+    <div class="info" id="info">
+      Нажмите кнопку ниже, чтобы участвовать.
+    </div>
+    <button id="joinBtn">Участвую</button>
+    <div class="error" id="error" style="display:none;"></div>
+  </div>
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const params = new URLSearchParams(window.location.search);
+    const giveawayId = parseInt(params.get("gid"), 10);
+
+    const errorEl = document.getElementById("error");
+    const btn = document.getElementById("joinBtn");
+    const info = document.getElementById("info");
+
+    if (!giveawayId || Number.isNaN(giveawayId)) {
+      btn.disabled = true;
+      errorEl.style.display = "block";
+      errorEl.textContent = "Некорректный ID розыгрыша. Откройте мини-аппу по правильной кнопке в Telegram.";
+    } else {
+      info.textContent = "Вы участвуете в розыгрыше с ID #" + giveawayId + ".\nНажмите кнопку, чтобы подтвердить участие.";
+    }
+
+    btn.addEventListener("click", () => {
+      if (!giveawayId || Number.isNaN(giveawayId)) return;
+
+      btn.disabled = true;
+      btn.textContent = "Отправка...";
+
+      try {
+        tg.sendData(JSON.stringify({ type: "join", giveaway_id: giveawayId }));
+      } catch (e) {
+        console.error(e);
+        errorEl.style.display = "block";
+        errorEl.textContent = "Ошибка отправки данных в бота.";
+        btn.disabled = false;
+        btn.textContent = "Участвую";
+        return;
+      }
+
+      btn.textContent = "Готово!";
+      setTimeout(() => tg.close(), 400);
+    });
+  </script>
+</body>
+</html>
