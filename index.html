@@ -52,11 +52,9 @@
 </head>
 <body>
   <div class="container">
-    <h1>Участие в розыгрыше</h1>
-    <div class="info" id="info">
-      Нажмите кнопку ниже, чтобы участвовать.
-    </div>
-    <button id="joinBtn">Участвую</button>
+    <h1 id="title">Розыгрыш</h1>
+    <div class="info" id="info">Подождите...</div>
+    <button id="btn">Закрыть</button>
     <div class="error" id="error" style="display:none;"></div>
   </div>
   <script>
@@ -65,39 +63,61 @@
 
     const params = new URLSearchParams(window.location.search);
     const giveawayId = parseInt(params.get("gid"), 10);
+    const winnersRaw = params.get("w"); // сюда прилетит список победителей (URL-encoded JSON)
 
+    const titleEl = document.getElementById("title");
+    const infoEl = document.getElementById("info");
+    const btnEl = document.getElementById("btn");
     const errorEl = document.getElementById("error");
-    const btn = document.getElementById("joinBtn");
-    const info = document.getElementById("info");
 
-    if (!giveawayId || Number.isNaN(giveawayId)) {
-      btn.disabled = true;
+    function showError(text) {
       errorEl.style.display = "block";
-      errorEl.textContent = "Некорректный ID розыгрыша. Откройте мини-аппу по правильной кнопке в Telegram.";
-    } else {
-      info.textContent = "Вы участвуете в розыгрыше с ID #" + giveawayId + ".\nНажмите кнопку, чтобы подтвердить участие.";
+      errorEl.textContent = text;
     }
 
-    btn.addEventListener("click", () => {
-      if (!giveawayId || Number.isNaN(giveawayId)) return;
-
-      btn.disabled = true;
-      btn.textContent = "Отправка...";
-
+    // Режим результатов (после окончания)
+    if (winnersRaw) {
+      titleEl.textContent = "Розыгрыш завершён";
       try {
-        tg.sendData(JSON.stringify({ type: "join", giveaway_id: giveawayId }));
+        const winners = JSON.parse(decodeURIComponent(winnersRaw));
+        if (!Array.isArray(winners) || winners.length === 0) {
+          infoEl.textContent = "Розыгрыш завершён.\nПобедители не найдены.";
+        } else {
+          let text = "Розыгрыш завершён.\nПобедители:\n\n";
+          text += winners.map((w, i) => `${i + 1}. ${w}`).join("\n");
+          infoEl.textContent = text;
+        }
       } catch (e) {
         console.error(e);
-        errorEl.style.display = "block";
-        errorEl.textContent = "Ошибка отправки данных в бота.";
-        btn.disabled = false;
-        btn.textContent = "Участвую";
-        return;
+        infoEl.textContent = "Розыгрыш завершён.";
+        showError("Не удалось загрузить список победителей.");
       }
+      btnEl.textContent = "Закрыть";
+      btnEl.onclick = () => tg.close();
+    }
+    // Режим участия
+    else {
+      if (!giveawayId || Number.isNaN(giveawayId)) {
+        infoEl.textContent = "Ошибка.";
+        btnEl.disabled = true;
+        showError("Некорректный ID розыгрыша. Откройте мини-аппу по кнопке в Telegram.");
+      } else {
+        titleEl.textContent = "Участие в розыгрыше";
+        infoEl.textContent = "Оформляем ваше участие...";
+        btnEl.textContent = "Закрыть";
 
-      btn.textContent = "Готово!";
-      setTimeout(() => tg.close(), 400);
-    });
+        try {
+          tg.sendData(JSON.stringify({ type: "join", giveaway_id: giveawayId }));
+          infoEl.textContent = "Поздравляем! Вы участвуете в розыгрыше!";
+        } catch (e) {
+          console.error(e);
+          infoEl.textContent = "Ошибка при оформлении участия.";
+          showError("Не удалось отправить данные в бота.");
+        }
+
+        btnEl.onclick = () => tg.close();
+      }
+    }
   </script>
 </body>
 </html>
